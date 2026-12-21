@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Neon Cube Chase — 3D Multiplayer (Laptop 📱 Mobile)</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { width:100%; height:100%; overflow:hidden; background:#070812; font-family:'Segoe UI', system-ui, -apple-system, Arial, sans-serif; color:#fff; touch-action:none; overscroll-behavior:none; }
+  #game { position:fixed; inset:0; }
+  canvas { display:block; }
+
+  .hidden { display:none !important; }
+
+  /* ---------- HUD ---------- */
+  #hud { position:fixed; top:0; left:0; right:0; display:grid; grid-template-columns:1fr auto 1fr; align-items:start; padding:10px 12px; pointer-events:none; z-index:20; }
+  #scoreYou { justify-self:start; }
+  #scoreFriend { justify-self:end; }
+  .scorebox { background:rgba(10,12,30,.72); border:2px solid; border-radius:14px; padding:6px 14px; text-align:center; min-width:96px; backdrop-filter: blur(4px); }
+  .scorebox .name { font-size:12px; letter-spacing:1px; opacity:.85; font-weight:700; }
+  .scorebox .val { font-size:30px; font-weight:900; line-height:1.05; }
+  #scoreYou { border-color:#22d3ee; color:#a5f3fc; }
+  #scoreYou .val { color:#22d3ee; }
+  #scoreFriend { border-color:#f472b6; color:#fbcfe8; }
+  #scoreFriend .val { color:#f472b6; }
+  #timerBox { background:rgba(10,12,30,.72); border:2px solid #facc15; border-radius:14px; padding:6px 16px; text-align:center; backdrop-filter: blur(4px); }
+  #timerVal { font-size:30px; font-weight:900; color:#facc15; line-height:1.05; }
+  #timerBox .lbl { font-size:11px; letter-spacing:2px; opacity:.8; font-weight:700; }
+  #dashMeterWrap { margin-top:4px; height:6px; background:rgba(255,255,255,.15); border-radius:3px; overflow:hidden; }
+  #dashMeter { height:100%; width:100%; background:#22d3ee; transition:width .1s linear; }
+  #netStatus { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); font-size:12px; background:rgba(10,12,30,.65); padding:4px 12px; border-radius:20px; z-index:20; pointer-events:none; white-space:nowrap; }
+
+  /* ---------- Menu / overlays ---------- */
+  .overlay { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; z-index:40; background:radial-gradient(ellipse at center, rgba(12,14,40,.55) 0%, rgba(5,6,18,.88) 100%); padding:14px; }
+  .panel { background:rgba(13,16,38,.92); border:2px solid #6366f1; border-radius:22px; padding:22px 22px 18px; width:min(480px, 96vw); text-align:center; box-shadow:0 0 40px rgba(99,102,241,.45); max-height:96vh; overflow-y:auto; }
+  .panel h1 { font-size:clamp(26px, 6vw, 40px); font-weight:900; letter-spacing:1px; background:linear-gradient(90deg,#22d3ee,#a78bfa,#f472b6); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .panel h2 { font-size:clamp(20px,5vw,28px); font-weight:900; }
+  .sub { margin:8px 0 4px; font-size:14px; opacity:.9; line-height:1.45; }
+  .keys { font-size:13px; opacity:.85; line-height:1.7; margin:6px 0 2px; }
+  kbd { background:#1e2247; border:1px solid #4f46e5; border-bottom-width:3px; border-radius:6px; padding:1px 7px; font-family:inherit; font-weight:700; font-size:12px; color:#c7d2fe; }
+  .btn { display:block; width:100%; margin:10px 0 0; padding:14px 16px; font-size:17px; font-weight:800; letter-spacing:.5px; color:#fff; background:linear-gradient(90deg,#0891b2,#4f46e5); border:none; border-radius:14px; cursor:pointer; font-family:inherit; box-shadow:0 4px 0 #1e1b4b; }
+  .btn:active { transform:translateY(3px); box-shadow:0 1px 0 #1e1b4b; }
+  .btn:focus-visible { outline:3px solid #facc15; outline-offset:2px; }
+  .btn.alt { background:linear-gradient(90deg,#db2777,#9333ea); }
+  .btn.ghost { background:#1e2247; box-shadow:0 4px 0 #0b0e26; }
+  .btn:disabled { opacity:.45; cursor:wait; }
+  input.code { width:100%; margin-top:10px; padding:13px; font-size:22px; font-weight:900; letter-spacing:6px; text-align:center; text-transform:uppercase; color:#facc15; background:#0b0e26; border:2px solid #6366f1; border-radius:12px; font-family:inherit; }
+  input.code:focus { outline:3px solid #facc15; }
+  #roomCodeBig { font-size:44px; font-weight:900; letter-spacing:8px; color:#facc15; margin:8px 0 2px; text-shadow:0 0 18px rgba(250,204,21,.5); }
+  .divider { display:flex; align-items:center; gap:10px; margin:14px 0 2px; opacity:.6; font-weight:700; font-size:12px; letter-spacing:2px; }
+  .divider::before, .divider::after { content:''; flex:1; height:1px; background:#6366f1; }
+  #menuMsg { min-height:20px; font-size:14px; color:#fda4af; margin-top:8px; font-weight:600; }
+  #countNum { font-size:90px; font-weight:900; color:#facc15; text-shadow:0 0 30px rgba(250,204,21,.6); }
+  .winText { font-size:clamp(26px,7vw,42px); font-weight:900; margin:4px 0; }
+  .finalScores { font-size:20px; font-weight:800; margin:6px 0 2px; }
+
+  /* ---------- Touch controls ---------- */
+  #touchUI { position:fixed; inset:0; z-index:30; pointer-events:none; }
+  #joyBase { position:absolute; left:18px; bottom:18px; width:124px; height:124px; border-radius:50%; background:rgba(255,255,255,.08); border:2px solid rgba(255,255,255,.35); pointer-events:auto; touch-action:none; }
+  #joyKnob { position:absolute; left:50%; top:50%; width:54px; height:54px; margin:-27px 0 0 -27px; border-radius:50%; background:rgba(34,211,238,.85); border:2px solid #cffafe; box-shadow:0 0 14px rgba(34,211,238,.7); }
+  #dashBtn { position:absolute; right:18px; bottom:34px; width:88px; height:88px; border-radius:50%; background:rgba(244,114,182,.85); border:3px solid #fce7f3; color:#fff; font-size:15px; font-weight:900; pointer-events:auto; touch-action:none; font-family:inherit; box-shadow:0 0 16px rgba(244,114,182,.6); }
+  #dashBtn:active { transform:scale(.92); }
+  #dashBtn.cooling { opacity:.4; }
+
+  #toast { position:fixed; top:82px; left:50%; transform:translateX(-50%); background:rgba(10,12,30,.9); border:1px solid #facc15; color:#fde68a; padding:8px 18px; border-radius:24px; font-weight:700; font-size:14px; z-index:50; pointer-events:none; max-width:92vw; text-align:center; }
+  @media (max-width:520px){
+    .scorebox { min-width:54px; padding:4px 6px; }
+    .scorebox .name { font-size:10px; }
+    .scorebox .val, #timerVal { font-size:21px; }
+    #timerBox { padding:4px 7px; }
+    #timerBox .lbl { font-size:9px; letter-spacing:1px; }
+    #hud { padding:8px 8px; }
+    #joyBase { width:108px; height:108px; }
+    #dashBtn { width:76px; height:76px; }
+  }
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<!-- HUD -->
+<div id="hud" class="hidden">
+  <div class="scorebox" id="scoreYou"><div class="name" id="youName">YOU</div><div class="val" id="youScore">0</div></div>
+  <div id="timerBox"><div id="timerVal">90</div><div class="lbl">SECONDS</div><div id="dashMeterWrap"><div id="dashMeter"></div></div></div>
+  <div class="scorebox" id="scoreFriend"><div class="name" id="friendName">FRIEND</div><div class="val" id="friendScore">0</div></div>
+</div>
+<div id="netStatus" class="hidden">🟢 Connected</div>
+
+<!-- Touch controls (shown on touch devices) -->
+<div id="touchUI" class="hidden">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="dashBtn" type="button">DASH ⚡</button>
+</div>
+
+<div id="toast" class="hidden"></div>
+
+<!-- MAIN MENU -->
+<div class="overlay" id="menuOverlay">
+  <div class="panel">
+    <h1>NEON CUBE CHASE</h1>
+    <div class="sub">🏁 3D multiplayer race — collect the most glowing orbs in 90 seconds!</div>
+    <div class="keys">
+      💻 Laptop: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move &nbsp;•&nbsp; <kbd>Space</kbd> dash<br>
+      📱 Mobile: left joystick + DASH button — <b>no mouse needed!</b>
+    </div>
+    <button class="btn" id="createBtn" type="button">🎮 CREATE ROOM (host)</button>
+    <div id="waitingArea" class="hidden">
+      <div class="sub">Share this code with your friend 👇</div>
+      <div id="roomCodeBig">----</div>
+      <div class="sub" id="waitMsg">Waiting for friend to join…</div>
+    </div>
+    <div class="divider">OR JOIN A ROOM</div>
+    <input class="code" id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button class="btn alt" id="joinBtn" type="button">🚀 JOIN ROOM</button>
+    <div class="divider">OR</div>
+    <button class="btn ghost" id="botBtn" type="button">🤖 PLAY vs BOT (solo practice)</button>
+    <div id="menuMsg"></div>
+  </div>
+</div>
+
+<!-- COUNTDOWN -->
+<div class="overlay hidden" id="countOverlay" style="background:rgba(5,6,18,.45)">
+  <div id="countNum">3</div>
+</div>
+
+<!-- RESULT -->
+<div class="overlay hidden" id="resultOverlay">
+  <div class="panel">
+    <div class="winText" id="resultTitle">🏆 YOU WIN!</div>
+    <div class="finalScores" id="resultScores">You 0 — 0 Friend</div>
+    <div class="sub" id="resultSub"></div>
+    <button class="btn" id="rematchBtn" type="button">🔁 REMATCH</button>
+    <button class="btn ghost" id="menuBtn" type="button">🏠 BACK TO MENU</button>
+    <div class="sub">⌨️ Press <kbd>Enter</kbd> for rematch</div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ============================================================
+   NEON CUBE CHASE — 3D 2-player orb race
+   Laptop: WASD / Arrows + Space (no mouse needed)
+   Mobile: virtual joystick + DASH button
+   Multiplayer: PeerJS (WebRTC) room-code, host = room creator
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+const lerp = (a,b,t)=>a+(b-a)*t;
+const ARENA = 15.2;           // playable half-size
+const GAME_LEN = 90;          // seconds
+const PLAYER_R = 0.62;
+const ORB_R = 0.95;
+
+/* ---------------- state ---------------- */
+let mode = 'menu';            // menu | waiting | countdown | playing | ended
+let role = null;              // 'host' | 'guest' | 'bot'
+let myScore = 0, friendScore = 0;
+let timeLeft = GAME_LEN, lastTickSent = 0;
+let orbSeq = 0;
+const orbs = new Map();       // id -> mesh
+const pendingOrbs = new Set();// guest-side provisional pickups awaiting host confirm
+
+const peerState = { peer:null, conn:null, code:null };
+
+/* ---------------- audio (tiny synth, no assets) ---------------- */
+let audioCtx = null;
+function beep(freq=760, dur=0.12, type='sine', vol=0.16){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type=type; o.frequency.value=freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+const sPickup = ()=>{ beep(880,.12,'sine',.18); setTimeout(()=>beep(1320,.14,'sine',.14),60); };
+const sDash   = ()=>beep(240,.18,'sawtooth',.08);
+const sCount  = ()=>beep(440,.15,'square',.12);
+const sGo     = ()=>beep(880,.3,'square',.15);
+const sWin    = ()=>{ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.22,'triangle',.18), i*130)); };
+
+function toast(msg, ms=3200){
+  const t=$('toast'); t.textContent=msg; t.classList.remove('hidden');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.add('hidden'), ms);
+}
+function menuMsg(msg){ $('menuMsg').textContent = msg||''; }
+
+/* ---------------- three.js scene ---------------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+$('game').appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070812);
+scene.fog = new THREE.Fog(0x070812, 55, 110);
+
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 300);
+function fitCamera(){
+  const a = innerWidth/innerHeight;
+  camera.aspect = a;
+  // keep whole 34-wide arena visible on narrow (portrait) screens too:
+  // horizontal half-fov shrinks with aspect, so pull the camera back on phones
+  const vTan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+  const dist = clamp(Math.max(35, 20/(vTan*a)), 35, 140);
+  camera.position.set(0, dist*0.82, dist*0.72);
+  camera.lookAt(0, 0, 1.5);
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+}
+addEventListener('resize', fitCamera); fitCamera();
+
+scene.add(new THREE.HemisphereLight(0x8ea0ff, 0x141024, 0.95));
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(18, 30, 12);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024,1024);
+sun.shadow.camera.left=-24; sun.shadow.camera.right=24; sun.shadow.camera.top=24; sun.shadow.camera.bottom=-24;
+scene.add(sun);
+const glow1 = new THREE.PointLight(0x22d3ee, 30, 60); glow1.position.set(-12,8,-12); scene.add(glow1);
+const glow2 = new THREE.PointLight(0xf472b6, 30, 60); glow2.position.set(12,8,12); scene.add(glow2);
+
+// floor
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(36,36),
+  new THREE.MeshStandardMaterial({ color:0x11142e, roughness:.85, metalness:.25 })
+);
+floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+const grid = new THREE.GridHelper(36, 36, 0x6366f1, 0x2a2f5e);
+grid.position.y = 0.02; scene.add(grid);
+
+// border walls (neon)
+const wallMat = new THREE.MeshStandardMaterial({ color:0x1e1b4b, emissive:0x6366f1, emissiveIntensity:.55, roughness:.4 });
+function wall(w,d,x,z){
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w,1.5,d), wallMat);
+  m.position.set(x,0.75,z); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+}
+wall(34,1.2,0,-17.4); wall(34,1.2,0,17.4); wall(1.2,34,-17.4,0); wall(1.2,34,17.4,0);
+
+// pillars (obstacles)
+const pillars = [
+  {x:-8,z:-8},{x:8,z:-8},{x:-8,z:8},{x:8,z:8},{x:0,z:-11},{x:0,z:11},{x:-12,z:0},{x:12,z:0}
+];
+const pillarMat = new THREE.MeshStandardMaterial({ color:0x312e81, emissive:0x7c3aed, emissiveIntensity:.35, roughness:.5 });
+pillars.forEach(p=>{
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.3,3.4,6), pillarMat);
+  m.position.set(p.x,1.7,p.z); m.castShadow=true; m.receiveShadow=true; scene.add(m);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),
+    new THREE.MeshStandardMaterial({ color:0xa78bfa, emissive:0xa78bfa, emissiveIntensity:1.4 }));
+  cap.position.set(p.x,3.65,p.z); scene.add(cap);
+});
+function collidePillars(pos){
+  for(const p of pillars){
+    const dx = pos.x-p.x, dz = pos.z-p.z, rr = 1.35+PLAYER_R;
+    const d2 = dx*dx+dz*dz;
+    if(d2 < rr*rr && d2 > 0.0001){
+      const d = Math.sqrt(d2);
+      pos.x = p.x + dx/d*rr; pos.z = p.z + dz/d*rr;
+    }
+  }
+  pos.x = clamp(pos.x, -ARENA, ARENA);
+  pos.z = clamp(pos.z, -ARENA, ARENA);
+}
+
+// players
+function makePlayer(color, emissive){
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(1.24,1.24,1.24),
+    new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity:.35, roughness:.35, metalness:.3 })
+  );
+  body.position.y = 0.85; body.castShadow = true; g.add(body);
+  const eyeMat = new THREE.MeshBasicMaterial({ color:0xffffff });
+  [-0.28,0.28].forEach(x=>{
+    const e = new THREE.Mesh(new THREE.SphereGeometry(.11,10,8), eyeMat);
+    e.position.set(x,1.02,0.64); g.add(e);
+  });
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.95,0.07,10,32),
+    new THREE.MeshStandardMaterial({ color:emissive, emissive:emissive, emissiveIntensity:1.2 })
+  );
+  ring.rotation.x = Math.PI/2; ring.position.y = 0.08; g.add(ring);
+  g.userData = { body, ring };
+  scene.add(g);
+  return g;
+}
+const me       = { mesh: makePlayer(0x06b6d4,0x22d3ee), pos:new THREE.Vector3(-11,0,11), vel:new THREE.Vector3(), angle:Math.PI/4, dashT:0, dashCd:0, dashDir:new THREE.Vector3(1,0,0) };
+const friend   = { mesh: makePlayer(0xec4899,0xf472b6), pos:new THREE.Vector3( 11,0,-11), vel:new THREE.Vector3(), angle:-3*Math.PI/4, target:new THREE.Vector3(11,0,-11) };
+friend.mesh.visible = false;
+
+// orbs
+const orbGeo = new THREE.SphereGeometry(0.55, 18, 14);
+const orbMat = new THREE.MeshStandardMaterial({ color:0xfacc15, emissive:0xfacc15, emissiveIntensity:1.5, roughness:.25 });
+const orbLight = new THREE.PointLight(0xfacc15, 14, 11); scene.add(orbLight);
+function spawnOrbMesh(id,x,z){
+  if(orbs.has(id)) return;
+  const m = new THREE.Mesh(orbGeo, orbMat);
+  m.position.set(x, 1.15, z); m.castShadow = true;
+  m.userData = { id, phase: Math.random()*6.28 };
+  scene.add(m); orbs.set(id, m);
+}
+function removeOrbMesh(id){
+  const m = orbs.get(id);
+  if(m){ scene.remove(m); orbs.delete(id); }
+  pendingOrbs.delete(id);
+}
+function clearOrbs(){ [...orbs.keys()].forEach(removeOrbMesh); pendingOrbs.clear(); }
+function randomOrbPos(){
+  for(let k=0;k<40;k++){
+    const x = (Math.random()*2-1)*13.5, z = (Math.random()*2-1)*13.5;
+    let ok = true;
+    for(const p of pillars){ if(Math.hypot(x-p.x,z-p.z) < 3){ ok=false; break; } }
+    if(ok) return {x,z};
+  }
+  return {x:0,z:0};
+}
+
+/* ---------------- input: keyboard (no mouse!) + touch joystick ---------------- */
+const keys = {};
+addEventListener('keydown', e=>{
+  const gameKeys = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
+  if(mode==='playing' && gameKeys.includes(e.code)) e.preventDefault();
+  keys[e.code] = true;
+  if(e.code==='Space' && mode==='playing') tryDash();
+  // menu shortcuts (keyboard-only navigation)
+  if(mode==='menu'){
+    if(e.code==='Enter' && document.activeElement===$('joinCode') && $('joinCode').value.trim().length===4) joinRoom();
+    else if(e.code==='Enter' && document.activeElement===$('rematchBtn')) rematch();
+  }
+  if(mode==='ended' && e.code==='Enter') rematch();
+});
+addEventListener('keyup', e=>{ keys[e.code]=false; });
+
+const joyVec = { x:0, y:0 };
+let joyId = null;
+const joyBase = $('joyBase'), joyKnob = $('joyKnob');
+function joyHandle(e){
+  const r = joyBase.getBoundingClientRect();
+  const cx = r.left + r.width/2, cy = r.top + r.height/2;
+  let dx = e.clientX-cx, dy = e.clientY-cy;
+  const len = Math.hypot(dx,dy), max = 42;
+  if(len>max){ dx*=max/len; dy*=max/len; }
+  joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
+  joyVec.x = dx/max; joyVec.y = dy/max;
+}
+joyBase.addEventListener('pointerdown', e=>{ joyId=e.pointerId; joyBase.setPointerCapture(e.pointerId); joyHandle(e); e.preventDefault(); });
+joyBase.addEventListener('pointermove', e=>{ if(e.pointerId===joyId) joyHandle(e); });
+const joyReset = e=>{
+  if(e.pointerId!==joyId) return;
+  joyId=null; joyVec.x=0; joyVec.y=0; joyKnob.style.transform='translate(0px,0px)';
+};
+joyBase.addEventListener('pointerup', joyReset);
+joyBase.addEventListener('pointercancel', joyReset);
+$('dashBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); if(mode==='playing') tryDash(); });
+
+// show touch UI on touch-capable devices (or small screens)
+if(('ontouchstart' in window) || navigator.maxTouchPoints>0 || innerWidth<720) $('touchUI').classList.remove('hidden');
+
+function inputDir(){
+  let x=0, z=0;
+  if(keys['KeyA']||keys['ArrowLeft']) x-=1;
+  if(keys['KeyD']||keys['ArrowRight']) x+=1;
+  if(keys['KeyW']||keys['ArrowUp']) z-=1;
+  if(keys['KeyS']||keys['ArrowDown']) z+=1;
+  if(Math.abs(joyVec.x)>0.08 || Math.abs(joyVec.y)>0.08){ x+=joyVec.x; z+=joyVec.y; }
+  const l = Math.hypot(x,z);
+  if(l>1){ x/=l; z/=l; }
+  return {x,z};
+}
+function tryDash(){
+  if(mode!=='playing' || me.dashCd>0) return;
+  const d = inputDir();
+  if(Math.hypot(d.x,d.z)>0.1) me.dashDir.set(d.x,0,d.z);
+  me.dashT = 0.22; me.dashCd = 2.4;
+  sDash();
+  send({ t:'dash' });
+}
+
+/* ---------------- bot opponent ---------------- */
+const bot = { thinkT:0, dir:{x:0,z:0}, dashCd:0 };
+function botUpdate(dt){
+  bot.thinkT -= dt; bot.dashCd -= dt;
+  if(bot.thinkT<=0){
+    bot.thinkT = 0.12 + Math.random()*0.15;
+    // nearest orb
+    let best=null, bd=1e9;
+    for(const m of orbs.values()){
+      const d = Math.hypot(m.position.x-friend.pos.x, m.position.z-friend.pos.z);
+      if(d<bd){ bd=d; best=m; }
+    }
+    if(best){
+      let dx = best.position.x-friend.pos.x, dz = best.position.z-friend.pos.z;
+      // avoid pillars: steer away when close
+      for(const p of pillars){
+        const px = friend.pos.x-p.x, pz = friend.pos.z-p.z, pd = Math.hypot(px,pz);
+        if(pd<3.4 && pd>0.01){ dx += px/pd*2.2; dz += pz/pd*2.2; }
+      }
+      const l = Math.hypot(dx,dz)||1;
+      bot.dir = { x:dx/l, z:dz/l };
+      // dash when aligned and orb is a bit far
+      if(bot.dashCd<=0 && bd>5.5 && bd<13 && Math.random()<0.5){
+        friend.dashT = 0.22; friend.dashCd = 2.4; bot.dashCd = 2.4+Math.random()*2;
+        friend.dashDir.set(bot.dir.x,0,bot.dir.z);
+      }
+    } else bot.dir = {x:0,z:0};
+  }
+  movePlayer(friend, bot.dir.x, bot.dir.z, dt, true);
+}
+
+/* ---------------- movement ---------------- */
+function movePlayer(p, ix, iz, dt, isBot=false){
+  const pl = p===me ? me : friend;
+  pl.dashCd = Math.max(0,(pl.dashCd||0)-dt);
+  pl.dashT  = Math.max(0,(pl.dashT||0)-dt);
+  let speed = 11.5;
+  let tx = ix*speed, tz = iz*speed;
+  if(pl.dashT>0){ tx = pl.dashDir.x*27; tz = pl.dashDir.z*27; }
+  const k = 1 - Math.exp(-10*dt);
+  pl.vel.x += (tx-pl.vel.x)*k;
+  pl.vel.z += (tz-pl.vel.z)*k;
+  pl.pos.x += pl.vel.x*dt;
+  pl.pos.z += pl.vel.z*dt;
+  collidePillars(pl.pos);
+  if(Math.hypot(ix,iz)>0.12){
+    const ta = Math.atan2(ix,iz);
+    let diff = ta - pl.angle;
+    while(diff>Math.PI) diff-=2*Math.PI;
+    while(diff<-Math.PI) diff+=2*Math.PI;
+    pl.angle += diff*Math.min(1,12*dt);
+  }
+  pl.mesh.position.copy(pl.pos);
+  pl.mesh.rotation.y = pl.angle;
+  const stretching = pl.dashT>0 ? 1.35 : 1;
+  pl.mesh.userData.body.scale.set(1, 1, stretching);
+}
+
+/* ---------------- networking (PeerJS) ---------------- */
+function send(obj){
+  if(role==='bot') return;
+  const c = peerState.conn;
+  if(c && c.open){ try{ c.send(obj); }catch(e){} }
+}
+function randCode(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s=''; for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+const PEER_PREFIX = 'neon-cube-chase-3d-v1-';
+
+function createRoom(){
+  if(!window.Peer){ menuMsg('⚠️ Internet se PeerJS load nahi hua. Page refresh karke dobara try karo.'); return; }
+  menuMsg('');
+  $('createBtn').disabled = true;
+  const code = randCode();
+  peerState.code = code;
+  const peer = new Peer(PEER_PREFIX+code, { debug:0 });
+  peerState.peer = peer;
+  peer.on('open', ()=>{
+    role='host';
+    $('waitingArea').classList.remove('hidden');
+    $('roomCodeBig').textContent = code;
+    $('waitMsg').textContent = 'Waiting for friend to join…';
+    $('countOverlay').classList.add('hidden');
+    menuMsg('');
+  });
+  peer.on('connection', conn=>{
+    if(peerState.conn){ try{conn.close();}catch(e){} return; }
+    attachConn(conn);
+  });
+  peer.on('error', err=>{
+    console.warn('peer error', err);
+    if(err.type==='unavailable-id'){ cleanupPeer(); setTimeout(createRoom, 600); return; }
+    menuMsg('❌ Connection error ('+err.type+'). Dobara CREATE dabao.');
+    $('createBtn').disabled=false;
+  });
+  peer.on('disconnected', ()=>{ try{peer.reconnect();}catch(e){} });
+}
+function joinRoom(){
+  const code = $('joinCode').value.trim().toUpperCase();
+  if(code.length!==4){ menuMsg('⚠️ Sahi 4-letter code daalo (host wala).'); return; }
+  if(!window.Peer){ menuMsg('⚠️ Internet se PeerJS load nahi hua. Page refresh karo.'); return; }
+  menuMsg('');
+  $('joinBtn').disabled = true; $('joinBtn').textContent = '⏳ Connecting…';
+  role='guest'; peerState.code = code;
+  const peer = new Peer({ debug:0 });
+  peerState.peer = peer;
+  peer.on('open', ()=>{
+    const conn = peer.connect(PEER_PREFIX+code, { reliable:true });
+    attachConn(conn);
+    setTimeout(()=>{
+      if(mode==='menu' && !peerState.conn?.open){
+        menuMsg('❌ Room nahi mila. Code sahi hai? Host ne CREATE ROOM kiya tha?');
+        $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
+      }
+    }, 6000);
+  });
+  peer.on('error', err=>{
+    console.warn('peer error', err);
+    menuMsg('❌ Join fail ('+err.type+'). Code check karke dobara try karo.');
+    $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
+  });
+}
+function attachConn(conn){
+  peerState.conn = conn;
+  conn.on('open', ()=>{
+    $('netStatus').textContent = role==='host' ? '🟢 Friend connected — starting…' : '🟢 Connected to host!';
+    beep(660,.12,'sine',.15);
+    if(role==='host'){
+      setTimeout(()=>{ if(mode==='waiting'||mode==='menu') startMatch(true); }, 700);
+    }
+  });
+  conn.on('data', onNetData);
+  conn.on('close', onPeerGone);
+  conn.on('error', onPeerGone);
+  conn.on('iceStateChanged', s=>{ if(s==='disconnected'||s==='closed') onPeerGone(); });
+}
+let goneShown=false;
+function onPeerGone(){
+  if(role==='bot'||goneShown) return;
+  if(mode==='playing'||mode==='countdown'){
+    goneShown = true;
+    toast('⚠️ Friend disconnect ho gaya!');
+    endMatch(true);
+  }
+}
+function cleanupPeer(){
+  try{ peerState.conn?.close(); }catch(e){}
+  try{ peerState.peer?.destroy(); }catch(e){}
+  peerState.peer=null; peerState.conn=null;
+}
+
+/* ---------------- game flow ---------------- */
+function resetPositions(){
+  me.pos.set(-11,0,11); me.vel.set(0,0,0); me.angle=Math.PI/4; me.dashT=0; me.dashCd=0;
+  friend.pos.set(11,0,-11); friend.vel.set(0,0,0); friend.angle=-3*Math.PI/4;
+  friend.target.copy(friend.pos);
+  me.mesh.position.copy(me.pos); me.mesh.rotation.y=me.angle;
+  friend.mesh.position.copy(friend.pos); friend.mesh.rotation.y=friend.angle;
+}
+function startMatch(fromHost=false){
+  clearOrbs();
+  myScore=0; friendScore=0; orbSeq=0;
+  goneShown=false;
+  resetPositions();
+  friend.mesh.visible = true;
+  $('youScore').textContent='0'; $('friendScore').textContent='0';
+  $('menuOverlay').classList.add('hidden');
+  $('resultOverlay').classList.add('hidden');
+  $('hud').classList.remove('hidden');
+  $('netStatus').classList.remove('hidden');
+  $('youName').textContent = role==='host' ? 'YOU (HOST)' : 'YOU';
+  $('friendName').textContent = role==='host' ? 'FRIEND' : (role==='bot' ? 'BOT 🤖' : 'HOST');
+  $('netStatus').textContent = role==='bot' ? '🤖 Bot match — all the best!' : '🟢 Connected';
+  mode='countdown';
+  const startAt = Date.now()+3200;
+  if(role==='host'){
+    send({ t:'start', at:startAt, dur:GAME_LEN });
+    hostSpawnInitial();
+  } else if(role==='bot'){
+    hostSpawnInitial();
+  }
+  runCountdown(startAt);
+}
+function hostSpawnInitial(){
+  for(let i=0;i<4;i++){
+    const p = randomOrbPos(); const id = ++orbSeq;
+    spawnOrbMesh(id,p.x,p.z);
+    send({ t:'orb', id, x:p.x, z:p.z });
+  }
+}
+function runCountdown(startAt){
+  $('countOverlay').classList.remove('hidden');
+  const el = $('countNum');
+  let last=null;
+  const iv = setInterval(()=>{
+    const remain = Math.ceil((startAt-Date.now())/1000);
+    if(mode!=='countdown'){ clearInterval(iv); $('countOverlay').classList.add('hidden'); return; }
+    if(remain<=0){
+      clearInterval(iv);
+      el.textContent='GO! 🚦'; sGo();
+      mode='playing'; timeLeft=GAME_LEN; lastTickSent=0;
+      setTimeout(()=>$('countOverlay').classList.add('hidden'), 550);
+    } else if(remain!==last){
+      last=remain; el.textContent=remain; sCount();
+    }
+  }, 90);
+}
+function endMatch(friendLeft=false){
+  mode='ended';
+  // host-POV vars: myScore = host score, friendScore = guest/bot score
+  const youPts   = role==='guest' ? friendScore : myScore;
+  const friendPts = role==='guest' ? myScore : friendScore;
+  const win = youPts>friendPts, tie = youPts===friendPts;
+  const t = $('resultTitle');
+  if(friendLeft){ t.textContent='⚠️ Friend left'; $('resultSub').textContent='Match ruk gaya. Bot mode try kar sakte ho!'; }
+  else if(tie){ t.textContent='🤝 DRAW!'; $('resultSub').textContent='Dono barabar! Ek aur round?'; }
+  else if(win){ t.textContent = role==='bot' ? '🏆 YOU WIN!' : '🏆 YOU WIN!'; $('resultSub').textContent='Kya baat hai champion! 🔥'; sWin(); }
+  else { t.textContent='😅 FRIEND WINS'; $('resultSub').textContent='Koi baat nahi — rematch lo!'; }
+  $('resultScores').textContent = `You ${youPts} — ${friendPts} ${role==='bot'?'Bot':'Friend'}`;
+  $('resultOverlay').classList.remove('hidden');
+  $('rematchBtn').focus();
+  if(role==='host' && !friendLeft) send({ t:'score', mine:myScore, theirs:friendScore });
+}
+function rematch(){
+  if(role==='host' || role==='bot') startMatch(true);
+  else { send({ t:'rematch' }); toast('⏳ Rematch request bheji…'); }
+}
+function toMenu(){
+  cleanupPeer();
+  role=null; mode='menu'; goneShown=false;
+  peerState.code=null;
+  clearOrbs();
+  friend.mesh.visible=false;
+  $('resultOverlay').classList.add('hidden');
+  $('countOverlay').classList.add('hidden');
+  $('hud').classList.add('hidden');
+  $('netStatus').classList.add('hidden');
+  $('waitingArea').classList.add('hidden');
+  $('menuOverlay').classList.remove('hidden');
+  $('createBtn').disabled=false;
+  $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
+  $('joinCode').value='';
+  menuMsg('');
+  $('createBtn').focus();
+}
+
+/* ---------------- scoring / orbs authority ---------------- */
+function hostTakeOrb(id, byGuest){
+  if(!orbs.has(id)) return;
+  removeOrbMesh(id);
+  if(byGuest) friendScore++; else myScore++;
+  $('youScore').textContent = role==='host' ? myScore : friendScore; // guest: host is "friend" from guest view? corrected below
+  syncScoreLabels();
+  const p = randomOrbPos(); const nid = ++orbSeq;
+  spawnOrbMesh(nid,p.x,p.z);
+  send({ t:'taken', id, byGuest, nid, nx:p.x, nz:p.z, hs:myScore, gs:friendScore });
+  //electron-safe: scores are host-authoritative (host view myScore=host, friendScore=guest)
+}
+function syncScoreLabels(){
+  if(role==='host'){ $('youScore').textContent=myScore; $('friendScore').textContent=friendScore; }
+  else if(role==='guest'){ $('youScore').textContent=friendScore; $('friendScore').textContent=myScore; }
+  else { $('youScore').textContent=myScore; $('friendScore').textContent=friendScore; }
+}
+function tryPickup(){
+  // my pickups
+  for(const [id,m] of [...orbs.entries()]){
+    if(Math.hypot(m.position.x-me.pos.x, m.position.z-me.pos.z) < ORB_R+PLAYER_R){
+      if(role==='guest'){
+        // provisional hide, host confirms
+        m.visible=false; pendingOrbs.add(id);
+        send({ t:'claim', id });
+      } else {
+        hostTakeOrb(id,false); sPickup();
+      }
+      break;
+    }
+  }
+}
+function botPickupCheck(){
+  for(const [id,m] of [...orbs.entries()]){
+    if(Math.hypot(m.position.x-friend.pos.x, m.position.z-friend.pos.z) < ORB_R+PLAYER_R){
+      removeOrbMesh(id);
+      friendScore++; syncScoreLabels();
+      const p=randomOrbPos(); const nid=++orbSeq; spawnOrbMesh(nid,p.x,p.z);
+      break;
+    }
+  }
+}
+
+/* ---------------- network messages ---------------- */
+function onNetData(raw){
+  const d = raw;
+  if(!d || !d.t) return;
+  switch(d.t){
+    case 'pos':
+      friend.pos.set(d.x,0,d.z); friend.target.set(d.x,0,d.z);
+      friend.angle = d.a||friend.angle;
+      break;
+    case 'dash':
+      friend.dashT=0.22; sDash();
+      break;
+    case 'orb':
+      spawnOrbMesh(d.id,d.x,d.z);
+      break;
+    case 'claim': // guest -> host
+      if(role==='host') hostTakeOrb(d.id,true);
+      break;
+    case 'taken': // host -> guest (guest local vars: myScore host, friendScore guest from host POV)
+      removeOrbMesh(d.id);
+      myScore = d.hs; friendScore = d.gs;
+      syncScoreLabels();
+      if(d.nid) spawnOrbMesh(d.nid,d.nx,d.nz);
+      if(d.byGuest) sPickup();
+      break;
+    case 'score':
+      break;
+    case 'start':
+      if(role==='guest'){
+        clearOrbs(); myScore=0; friendScore=0; orbSeq=0; // host vars reset by taken msgs; labels:
+        $('youScore').textContent='0'; $('friendScore').textContent='0';
+        resetPositions(); friend.mesh.visible=true;
+        $('menuOverlay').classList.add('hidden');
+        $('resultOverlay').classList.add('hidden');
+        $('hud').classList.remove('hidden');
+        $('netStatus').classList.remove('hidden');
+        $('youName').textContent='YOU'; $('friendName').textContent='HOST';
+        mode='countdown';
+        runCountdown(d.at);
+      }
+      break;
+    case 'time':
+      if(role==='guest') timeLeft = d.remain;
+      break;
+    case 'end':
+      if(role==='guest') endMatch(false);
+      break;
+    case 'rematch':
+      if(role==='host') startMatch(true);
+      break;
+  }
+}
+
+/* ---------------- buttons ---------------- */
+$('createBtn').addEventListener('click', ()=>{ beep(520,.08); createRoom(); });
+$('joinBtn').addEventListener('click', ()=>{ beep(520,.08); joinRoom(); });
+$('botBtn').addEventListener('click', ()=>{
+  beep(520,.08);
+  cleanupPeer();
+  role='bot'; mode='menu';
+  startMatch(false);
+});
+$('rematchBtn').addEventListener('click', rematch);
+$('menuBtn').addEventListener('click', toMenu);
+$('joinCode').addEventListener('keydown', e=>{ if(e.code==='Enter') joinRoom(); });
+$('joinCode').addEventListener('input', e=>{ e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
+
+// keyboard-only menu: [C] create, [B] bot — shown via focus outline too
+addEventListener('keydown', e=>{
+  if(mode!=='menu') return;
+  if(document.activeElement===$('joinCode')) return;
+  if(e.code==='KeyC') createRoom();
+  if(e.code==='KeyB'){ cleanupPeer(); role='bot'; startMatch(false); }
+});
+
+// focus primary button so Enter/Space works without mouse
+setTimeout(()=>{ try{ $('createBtn').focus(); }catch(e){} }, 300);
+
+// dev convenience: ?bot=1 auto-starts a bot match (used for testing/share links)
+if(new URLSearchParams(location.search).has('bot')){
+  setTimeout(()=>{ role='bot'; startMatch(false); }, 600);
+}
+
+/* ---------------- main loop ---------------- */
+const clock = new THREE.Clock();
+let elapsed = 0, posTimer = 0, orbLightTarget = null;
+
+function animate(){
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  elapsed += dt;
+
+  // idle animation in menu (attract mode: slow camera orbit)
+  if(mode==='menu' || mode==='waiting'){
+    const a = elapsed*0.25;
+    const d = 34;
+    camera.position.set(Math.sin(a)*d*0.55, d*0.66, Math.cos(a)*d*0.55+8);
+    camera.lookAt(0,0,0);
+  } else {
+    fitCamera();
+  }
+
+  // orb visuals
+  let firstOrb=null;
+  for(const m of orbs.values()){
+    m.rotation.y += dt*2.4;
+    m.position.y = 1.15 + Math.sin(elapsed*3 + m.userData.phase)*0.22;
+    const s = 1 + Math.sin(elapsed*4 + m.userData.phase)*0.12;
+    m.scale.set(s,s,s);
+    if(!firstOrb) firstOrb=m;
+  }
+  if(firstOrb) orbLight.position.set(firstOrb.position.x, 2.2, firstOrb.position.z);
+
+  // friend ring pulse
+  friend.mesh.userData.ring.scale.setScalar(1 + Math.sin(elapsed*5)*0.06);
+  me.mesh.userData.ring.scale.setScalar(1 + Math.sin(elapsed*5+2)*0.06);
+
+  if(mode==='playing'){
+    // timer
+    timeLeft -= dt;
+    if(role==='host'){
+      // host is authoritative for timer; broadcast every ~2s & at end
+      if(elapsed-lastTickSent>2){ lastTickSent=elapsed; send({ t:'time', remain:Math.max(0,timeLeft) }); }
+    }
+    if(timeLeft<=0){
+      timeLeft=0;
+      if(role==='host' || role==='guest' || role==='bot'){
+        if(role==='host') send({ t:'end' });
+        endMatch(false);
+      }
+    }
+    $('timerVal').textContent = Math.ceil(Math.max(0,timeLeft));
+    $('timerVal').style.color = timeLeft<=10 ? '#f87171' : '#facc15';
+
+    // my movement
+    const d = inputDir();
+    movePlayer(me, d.x, d.z, dt);
+    tryPickup();
+
+    // dash cooldown meter
+    const ready = 1 - clamp(me.dashCd/2.4, 0, 1);
+    $('dashMeter').style.width = (ready*100)+'%';
+    $('dashBtn').classList.toggle('cooling', me.dashCd>0);
+
+    if(role==='bot'){
+      botUpdate(dt);
+      botPickupCheck();
+    } else {
+      // remote player: smooth towards authoritative position from owner
+      const k = 1 - Math.exp(-14*dt);
+      friend.pos.x += (friend.target.x-friend.pos.x)*k;
+      friend.pos.z += (friend.target.z-friend.pos.z)*k;
+      collidePillars(friend.pos);
+      friend.mesh.position.copy(friend.pos);
+      friend.mesh.rotation.y = friend.angle;
+      // send my pos ~15Hz
+      posTimer -= dt;
+      if(posTimer<=0){
+        posTimer = 1/15;
+        send({ t:'pos', x:me.pos.x, z:me.pos.z, a:me.angle });
+      }
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
