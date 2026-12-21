@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Neon Cube Chase — 3D Multiplayer (Laptop 📱 Mobile)</title>
+<link rel="icon" href="data:,">
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
   html, body { width:100%; height:100%; overflow:hidden; background:#070812; font-family:'Segoe UI', system-ui, -apple-system, Arial, sans-serif; color:#fff; touch-action:none; overscroll-behavior:none; }
@@ -63,6 +64,36 @@
   #dashBtn.cooling { opacity:.4; }
 
   #toast { position:fixed; top:82px; left:50%; transform:translateX(-50%); background:rgba(10,12,30,.9); border:1px solid #facc15; color:#fde68a; padding:8px 18px; border-radius:24px; font-weight:700; font-size:14px; z-index:50; pointer-events:none; max-width:92vw; text-align:center; }
+
+  /* ---------- Profile ---------- */
+  input.nameIn { width:100%; margin-top:8px; padding:11px; font-size:17px; font-weight:800; text-align:center; color:#a5f3fc; background:#0b0e26; border:2px solid #22d3ee; border-radius:12px; font-family:inherit; }
+  input.nameIn:focus { outline:3px solid #facc15; }
+  #charGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+  .charBtn { background:#151a3d; border:2px solid #334155; border-radius:14px; padding:9px 4px; color:#fff; font-family:inherit; cursor:pointer; font-size:13px; font-weight:700; }
+  .charBtn .em { font-size:26px; display:block; }
+  .charBtn.sel { border-color:#facc15; background:#2a2350; box-shadow:0 0 12px rgba(250,204,21,.5); }
+  .charBtn:focus-visible { outline:3px solid #facc15; }
+
+  /* ---------- Live chat ---------- */
+  #chatPanel { position:fixed; right:10px; bottom:10px; width:min(328px,92vw); height:246px; z-index:36; background:rgba(9,11,28,.92); border:2px solid #22d3ee; border-radius:16px; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 0 22px rgba(34,211,238,.35); }
+  #chatHead { display:flex; justify-content:space-between; align-items:center; padding:7px 12px; background:#0b0e26; font-weight:900; font-size:14px; border-bottom:1px solid #164e63; }
+  #chatClose { background:none; border:none; color:#fda4af; font-size:17px; font-weight:900; cursor:pointer; padding:2px 6px; font-family:inherit; }
+  #chatMsgs { flex:1; overflow-y:auto; padding:8px 10px; font-size:13.5px; line-height:1.5; }
+  .cmsg { margin-bottom:5px; word-wrap:break-word; }
+  .cmsg .who { font-weight:900; }
+  .cmsg.me .who { color:#22d3ee; } .cmsg.friend .who { color:#f472b6; } .cmsg.bot .who { color:#a78bfa; } .cmsg.sys { color:#facc15; font-style:italic; font-size:12.5px; text-align:center; }
+  #quickRow { display:flex; gap:6px; padding:4px 10px; }
+  .qBtn { flex:1; background:#151a3d; border:1px solid #334155; border-radius:10px; font-size:19px; padding:4px 0; cursor:pointer; }
+  #chatRow { display:flex; gap:6px; padding:8px; border-top:1px solid #164e63; }
+  #chatInput { flex:1; min-width:0; padding:9px 10px; border-radius:10px; border:2px solid #334155; background:#0b0e26; color:#fff; font-size:15px; font-family:inherit; }
+  #chatInput:focus { outline:3px solid #facc15; border-color:#facc15; }
+  #chatSend { background:linear-gradient(90deg,#0891b2,#4f46e5); color:#fff; border:none; border-radius:10px; padding:0 16px; font-size:17px; font-weight:900; cursor:pointer; font-family:inherit; }
+  #chatToggle { position:fixed; right:12px; bottom:132px; z-index:36; background:linear-gradient(90deg,#0891b2,#4f46e5); color:#fff; border:2px solid #a5f3fc; border-radius:26px; padding:10px 16px; font-size:15px; font-weight:900; cursor:pointer; font-family:inherit; box-shadow:0 0 14px rgba(34,211,238,.5); }
+  #chatBadge { background:#ef4444; border-radius:12px; padding:1px 8px; font-size:12px; margin-left:4px; }
+  @media (max-width:520px){
+    #chatPanel { left:10px; right:10px; width:auto; bottom:118px; height:224px; }
+    #chatToggle { bottom:118px; }
+  }
   @media (max-width:520px){
     .scorebox { min-width:54px; padding:4px 6px; }
     .scorebox .name { font-size:10px; }
@@ -94,6 +125,24 @@
 
 <div id="toast" class="hidden"></div>
 
+<!-- Live chat -->
+<div id="chatPanel" class="hidden">
+  <div id="chatHead"><span>💬 Live Chat</span><button id="chatClose" type="button" aria-label="Close chat">✕</button></div>
+  <div id="chatMsgs"></div>
+  <div id="quickRow">
+    <button class="qBtn" type="button" data-e="😂">😂</button>
+    <button class="qBtn" type="button" data-e="🔥">🔥</button>
+    <button class="qBtn" type="button" data-e="👏">👏</button>
+    <button class="qBtn" type="button" data-e="😎">😎</button>
+    <button class="qBtn" type="button" data-e="😮">😮</button>
+  </div>
+  <div id="chatRow">
+    <input id="chatInput" maxlength="120" placeholder="Message… (Enter = send)" autocomplete="off">
+    <button id="chatSend" type="button">➤</button>
+  </div>
+</div>
+<button id="chatToggle" type="button" class="hidden">💬 Chat<span id="chatBadge" class="hidden">0</span></button>
+
 <!-- MAIN MENU -->
 <div class="overlay" id="menuOverlay">
   <div class="panel">
@@ -101,8 +150,13 @@
     <div class="sub">🏁 3D multiplayer race — collect the most glowing orbs in 90 seconds!</div>
     <div class="keys">
       💻 Laptop: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> move &nbsp;•&nbsp; <kbd>Space</kbd> dash<br>
-      📱 Mobile: left joystick + DASH button — <b>no mouse needed!</b>
+      📱 Mobile: left joystick + DASH button — <b>no mouse needed!</b><br>
+      💬 Live chat: press <kbd>T</kbd> (laptop) ya 💬 button (mobile) — game khelte-khelte baat karo!
     </div>
+    <div class="divider">👤 YOUR PROFILE</div>
+    <input class="nameIn" id="pName" maxlength="14" placeholder="Apna naam likho… (e.g. Purav)" autocomplete="off">
+    <div class="sub" style="margin-bottom:2px">Character chuno 👇</div>
+    <div id="charGrid"></div>
     <button class="btn" id="createBtn" type="button">🎮 CREATE ROOM (host)</button>
     <div id="waitingArea" class="hidden">
       <div class="sub">Share this code with your friend 👇</div>
@@ -110,7 +164,7 @@
       <div class="sub" id="waitMsg">Waiting for friend to join…</div>
     </div>
     <div class="divider">OR JOIN A ROOM</div>
-    <input class="code" id="joinCode" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <input class="code" id="joinCode" maxlength="9" placeholder="CODE (8)" autocomplete="off" autocapitalize="characters" spellcheck="false">
     <button class="btn alt" id="joinBtn" type="button">🚀 JOIN ROOM</button>
     <div class="divider">OR</div>
     <button class="btn ghost" id="botBtn" type="button">🤖 PLAY vs BOT (solo practice)</button>
@@ -168,6 +222,30 @@ const orbs = new Map();       // id -> mesh
 const pendingOrbs = new Set();// guest-side provisional pickups awaiting host confirm
 
 const peerState = { peer:null, conn:null, code:null };
+let peerName = 'FRIEND', peerChar = 'cube';
+
+/* ---------------- profile (name + character), shared with hub ---------------- */
+const CHARS = [
+  { id:'cube',   label:'Pixel Cube', emoji:'🧊', color:0x06b6d4, emissive:0x22d3ee },
+  { id:'ball',   label:'Bounce Ball',emoji:'🏀', color:0xf97316, emissive:0xfb923c },
+  { id:'rocket', label:'Rocket',     emoji:'🚀', color:0x8b5cf6, emissive:0xa78bfa },
+  { id:'robot',  label:'Robo',       emoji:'🤖', color:0xef4444, emissive:0xf87171 },
+  { id:'star',   label:'Star',       emoji:'⭐', color:0xeab308, emissive:0xfacc15 },
+  { id:'ghost',  label:'Ghost',      emoji:'👻', color:0xe2e8f0, emissive:0xcbd5e1 },
+];
+function loadProfile(){
+  try{
+    const p = JSON.parse(localStorage.getItem('pz_profile')||'{}');
+    const charId = CHARS.some(c=>c.id===p.char) ? p.char : 'cube';
+    const name = (typeof p.name==='string' && p.name.trim()) ? p.name.trim().slice(0,14) : 'Player';
+    return { name, char:charId };
+  }catch(e){ return { name:'Player', char:'cube' }; }
+}
+const PROFILE = loadProfile();
+function saveProfile(){
+  try{ localStorage.setItem('pz_profile', JSON.stringify(PROFILE)); }catch(e){}
+}
+function charDef(id){ return CHARS.find(c=>c.id===id) || CHARS[0]; }
 
 /* ---------------- audio (tiny synth, no assets) ---------------- */
 let audioCtx = null;
@@ -275,17 +353,34 @@ function collidePillars(pos){
 }
 
 // players
-function makePlayer(color, emissive){
+function makePlayer(color, emissive, charId='cube'){
   const g = new THREE.Group();
-  const body = new THREE.Mesh(
-    new THREE.BoxGeometry(1.24,1.24,1.24),
-    new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity:.35, roughness:.35, metalness:.3 })
-  );
-  body.position.y = 0.85; body.castShadow = true; g.add(body);
+  let geo, bodyY = 0.95, eyeZ = 0.62, eyeY = 1.1;
+  const matOpts = { color, emissive, emissiveIntensity:.35, roughness:.35, metalness:.3 };
+  if(charId==='ball'){
+    geo = new THREE.SphereGeometry(0.7, 22, 18); eyeZ = 0.66; eyeY = 1.08;
+  } else if(charId==='rocket'){
+    geo = new THREE.ConeGeometry(0.72, 1.55, 22); bodyY = 1.0; eyeY = 0.95; eyeZ = 0.5;
+  } else if(charId==='robot'){
+    geo = new THREE.BoxGeometry(1.12, 1.38, 1.05); bodyY = 0.95; eyeY = 1.12; eyeZ = 0.55;
+    const ant = new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.5,8), new THREE.MeshStandardMaterial({ color:0x94a3b8, metalness:.8, roughness:.3 }));
+    ant.position.set(0,1.95,0); g.add(ant);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(.14,10,8), new THREE.MeshBasicMaterial({ color:0xff4444 }));
+    tip.position.set(0,2.22,0); g.add(tip);
+  } else if(charId==='star'){
+    geo = new THREE.IcosahedronGeometry(0.8, 0); eyeZ = 0.72; eyeY = 1.05;
+  } else if(charId==='ghost'){
+    geo = new THREE.SphereGeometry(0.7, 22, 18);
+    matOpts.transparent = true; matOpts.opacity = 0.78; eyeY = 1.1; eyeZ = 0.66;
+  } else {
+    geo = new THREE.BoxGeometry(1.24,1.24,1.24); bodyY = 0.85; eyeY = 1.02; eyeZ = 0.64;
+  }
+  const body = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(matOpts));
+  body.position.y = bodyY; body.castShadow = true; g.add(body);
   const eyeMat = new THREE.MeshBasicMaterial({ color:0xffffff });
   [-0.28,0.28].forEach(x=>{
     const e = new THREE.Mesh(new THREE.SphereGeometry(.11,10,8), eyeMat);
-    e.position.set(x,1.02,0.64); g.add(e);
+    e.position.set(x,eyeY,eyeZ); g.add(e);
   });
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(0.95,0.07,10,32),
@@ -296,9 +391,20 @@ function makePlayer(color, emissive){
   scene.add(g);
   return g;
 }
-const me       = { mesh: makePlayer(0x06b6d4,0x22d3ee), pos:new THREE.Vector3(-11,0,11), vel:new THREE.Vector3(), angle:Math.PI/4, dashT:0, dashCd:0, dashDir:new THREE.Vector3(1,0,0) };
-const friend   = { mesh: makePlayer(0xec4899,0xf472b6), pos:new THREE.Vector3( 11,0,-11), vel:new THREE.Vector3(), angle:-3*Math.PI/4, target:new THREE.Vector3(11,0,-11) };
+const me       = { mesh: makePlayer(0x06b6d4,0x22d3ee,PROFILE.char), baseColor:0x06b6d4, baseEmissive:0x22d3ee, charId:PROFILE.char, pos:new THREE.Vector3(-11,0,11), vel:new THREE.Vector3(), angle:Math.PI/4, dashT:0, dashCd:0, dashDir:new THREE.Vector3(1,0,0) };
+const friend   = { mesh: makePlayer(0xec4899,0xf472b6,'cube'), baseColor:0xec4899, baseEmissive:0xf472b6, charId:'cube', pos:new THREE.Vector3( 11,0,-11), vel:new THREE.Vector3(), angle:-3*Math.PI/4, target:new THREE.Vector3(11,0,-11) };
 friend.mesh.visible = false;
+function setCharacter(p, charId){
+  const def = charDef(charId);
+  const old = p.mesh;
+  const wasVisible = old.visible;
+  scene.remove(old);
+  p.mesh = makePlayer(p.baseColor, p.baseEmissive, def.id);
+  p.charId = def.id;
+  p.mesh.visible = wasVisible;
+  p.mesh.position.copy(p.pos);
+  p.mesh.rotation.y = p.angle;
+}
 
 // orbs
 const orbGeo = new THREE.SphereGeometry(0.55, 18, 14);
@@ -330,6 +436,14 @@ function randomOrbPos(){
 /* ---------------- input: keyboard (no mouse!) + touch joystick ---------------- */
 const keys = {};
 addEventListener('keydown', e=>{
+  const ae = document.activeElement;
+  const typing = ae===$('chatInput') || ae===$('pName') || ae===$('joinCode');
+  if(typing){
+    if(e.code==='Enter' && ae===$('chatInput')) sendChat();
+    if(e.code==='Escape'){ ae.blur(); }
+    return; // game keys off while typing
+  }
+  if(e.code==='KeyT' && (mode==='playing' || mode==='countdown')){ e.preventDefault(); openChat(true); return; }
   const gameKeys = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'];
   if(mode==='playing' && gameKeys.includes(e.code)) e.preventDefault();
   keys[e.code] = true;
@@ -369,6 +483,7 @@ $('dashBtn').addEventListener('pointerdown', e=>{ e.preventDefault(); if(mode===
 if(('ontouchstart' in window) || navigator.maxTouchPoints>0 || innerWidth<720) $('touchUI').classList.remove('hidden');
 
 function inputDir(){
+  if(document.activeElement===$('chatInput')) return {x:0,z:0};
   let x=0, z=0;
   if(keys['KeyA']||keys['ArrowLeft']) x-=1;
   if(keys['KeyD']||keys['ArrowRight']) x+=1;
@@ -454,11 +569,23 @@ function send(obj){
 }
 function randCode(){
   const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  let s=''; for(let i=0;i<4;i++) s+=chars[Math.floor(Math.random()*chars.length)];
+  let s=''; for(let i=0;i<8;i++) s+=chars[Math.floor(Math.random()*chars.length)];
   return s;
 }
 const PEER_PREFIX = 'neon-cube-chase-3d-v1-';
 
+let hostHeartbeat=null;
+function startHostHeartbeat(){
+  stopHostHeartbeat();
+  hostHeartbeat=setInterval(()=>{
+    const p=peerState.peer;
+    if(p && p.disconnected){
+      try{ p.reconnect(); }catch(e){}
+      $('waitMsg').textContent='⚠️ Connection toot gaya tha — dobara jud raha hai… code same rahega: '+peerState.code;
+    }
+  }, 8000);
+}
+function stopHostHeartbeat(){ if(hostHeartbeat){ clearInterval(hostHeartbeat); hostHeartbeat=null; } }
 function createRoom(){
   if(!window.Peer){ menuMsg('⚠️ Internet se PeerJS load nahi hua. Page refresh karke dobara try karo.'); return; }
   menuMsg('');
@@ -470,7 +597,8 @@ function createRoom(){
   peer.on('open', ()=>{
     role='host';
     $('waitingArea').classList.remove('hidden');
-    $('roomCodeBig').textContent = code;
+    $('roomCodeBig').textContent = code.slice(0,4)+'-'+code.slice(4);
+    startHostHeartbeat();
     $('waitMsg').textContent = 'Waiting for friend to join…';
     $('countOverlay').classList.add('hidden');
     menuMsg('');
@@ -481,40 +609,76 @@ function createRoom(){
   });
   peer.on('error', err=>{
     console.warn('peer error', err);
-    if(err.type==='unavailable-id'){ cleanupPeer(); setTimeout(createRoom, 600); return; }
+    if(err.type==='unavailable-id'){
+      // code pehle se kisi aur ka hai — naya code banega (8-char code mein ye lagbhag kabhi nahi hota)
+      $('waitMsg').textContent='⚠️ Ye code dusre room ka tha — naya code bana rahe hain…';
+      cleanupPeer(); setTimeout(createRoom, 800); return;
+    }
+    if(err.type==='network' || err.type==='server-error' || err.type==='socket-error' || err.type==='socket-closed'){
+      $('waitMsg').textContent='⚠️ Network glitch — dobara jud rahe hain… code same rahega.';
+      setTimeout(()=>{ try{ peerState.peer?.reconnect(); }catch(e){} }, 2000);
+      return;
+    }
     menuMsg('❌ Connection error ('+err.type+'). Dobara CREATE dabao.');
     $('createBtn').disabled=false;
   });
-  peer.on('disconnected', ()=>{ try{peer.reconnect();}catch(e){} });
+  peer.on('disconnected', ()=>{
+    $('waitMsg').textContent='⚠️ Broker se connection toota — jud rahe hain… code same rahega.';
+    try{peer.reconnect();}catch(e){}
+  });
 }
 function joinRoom(){
-  const code = $('joinCode').value.trim().toUpperCase();
-  if(code.length!==4){ menuMsg('⚠️ Sahi 4-letter code daalo (host wala).'); return; }
+  const code = $('joinCode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==8){ menuMsg('⚠️ Sahi 8-character code daalo (host wala, XXXX-XXXX format).'); return; }
   if(!window.Peer){ menuMsg('⚠️ Internet se PeerJS load nahi hua. Page refresh karo.'); return; }
   menuMsg('');
-  $('joinBtn').disabled = true; $('joinBtn').textContent = '⏳ Connecting…';
+  $('joinBtn').disabled = true;
   role='guest'; peerState.code = code;
-  const peer = new Peer({ debug:0 });
-  peerState.peer = peer;
-  peer.on('open', ()=>{
-    const conn = peer.connect(PEER_PREFIX+code, { reliable:true });
-    attachConn(conn);
-    setTimeout(()=>{
-      if(mode==='menu' && !peerState.conn?.open){
-        menuMsg('❌ Room nahi mila. Code sahi hai? Host ne CREATE ROOM kiya tha?');
+  let attempt = 0, joined = false;
+  function failFinal(){
+    menuMsg('❌ Host nahi mila. Code sahi hai? Host ne CREATE ROOM kiya aur uska page khula rakha hai?');
+    $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
+  }
+  function tryOnce(){
+    if(joined) return;
+    attempt++;
+    const my = attempt;
+    $('joinBtn').textContent = '⏳ Host dhoondh raha hai… ('+attempt+')';
+    menuMsg('⏳ Host se jud raha hai… host thodi der ke liye offline ho to auto-retry hoga. Apna page band mat karo.');
+    try{ peerState.peer?.destroy(); }catch(e){}
+    try{ peerState.conn?.close(); }catch(e){}
+    peerState.conn = null;
+    const peer = new Peer({ debug:0 });
+    peerState.peer = peer;
+    peer.on('open', ()=>{
+      if(my!==attempt || joined) return;
+      const conn = peer.connect(PEER_PREFIX+code, { reliable:true });
+      attachConn(conn);
+      conn.on('open', ()=>{ joined = true; });
+      setTimeout(()=>{
+        if(joined || my!==attempt) return;
+        if(attempt<12) tryOnce();
+        else failFinal();
+      }, 5000);
+    });
+    peer.on('error', err=>{
+      if(my!==attempt || joined) return;
+      console.warn('guest peer error', err.type);
+      if(err.type==='peer-unavailable' || err.type==='network' || err.type==='server-error' || err.type==='socket-error' || err.type==='socket-closed' || err.type==='disconnected'){
+        if(attempt<12) setTimeout(()=>{ if(!joined && my===attempt) tryOnce(); }, 2500);
+        else failFinal();
+      } else {
+        menuMsg('❌ Join fail ('+err.type+').');
         $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
       }
-    }, 6000);
-  });
-  peer.on('error', err=>{
-    console.warn('peer error', err);
-    menuMsg('❌ Join fail ('+err.type+'). Code check karke dobara try karo.');
-    $('joinBtn').disabled=false; $('joinBtn').textContent='🚀 JOIN ROOM';
-  });
+    });
+  }
+  tryOnce();
 }
 function attachConn(conn){
   peerState.conn = conn;
   conn.on('open', ()=>{
+    send({ t:'hello', name:PROFILE.name, char:PROFILE.char });
     $('netStatus').textContent = role==='host' ? '🟢 Friend connected — starting…' : '🟢 Connected to host!';
     beep(660,.12,'sine',.15);
     if(role==='host'){
@@ -536,6 +700,7 @@ function onPeerGone(){
   }
 }
 function cleanupPeer(){
+  stopHostHeartbeat();
   try{ peerState.conn?.close(); }catch(e){}
   try{ peerState.peer?.destroy(); }catch(e){}
   peerState.peer=null; peerState.conn=null;
@@ -560,8 +725,13 @@ function startMatch(fromHost=false){
   $('resultOverlay').classList.add('hidden');
   $('hud').classList.remove('hidden');
   $('netStatus').classList.remove('hidden');
-  $('youName').textContent = role==='host' ? 'YOU (HOST)' : 'YOU';
-  $('friendName').textContent = role==='host' ? 'FRIEND' : (role==='bot' ? 'BOT 🤖' : 'HOST');
+  $('youName').textContent = PROFILE.name.toUpperCase().slice(0,12);
+  $('friendName').textContent = role==='bot' ? 'BOT 🤖' : peerName.toUpperCase().slice(0,12);
+  $('chatMsgs').innerHTML = '';
+  addChat('sys', '🏁 Match started — all the best, ' + PROFILE.name + '!');
+  chatOpen = innerWidth >= 720;
+  updateChatUI();
+  if(role==='bot') setTimeout(()=>botSay('Ready ho? All the best, ' + PROFILE.name + '! 😄 Orb collect karo mujhse pehle!'), 1200);
   $('netStatus').textContent = role==='bot' ? '🤖 Bot match — all the best!' : '🟢 Connected';
   mode='countdown';
   const startAt = Date.now()+3200;
@@ -608,6 +778,8 @@ function endMatch(friendLeft=false){
   else if(tie){ t.textContent='🤝 DRAW!'; $('resultSub').textContent='Dono barabar! Ek aur round?'; }
   else if(win){ t.textContent = role==='bot' ? '🏆 YOU WIN!' : '🏆 YOU WIN!'; $('resultSub').textContent='Kya baat hai champion! 🔥'; sWin(); }
   else { t.textContent='😅 FRIEND WINS'; $('resultSub').textContent='Koi baat nahi — rematch lo!'; }
+  addChat('sys', '🏁 Match khatam — ' + PROFILE.name + ' ' + youPts + ' : ' + friendPts + ' ' + (role==='bot'?'BOT':peerName));
+  updateChatUI();
   $('resultScores').textContent = `You ${youPts} — ${friendPts} ${role==='bot'?'Bot':'Friend'}`;
   $('resultOverlay').classList.remove('hidden');
   $('rematchBtn').focus();
@@ -619,7 +791,9 @@ function rematch(){
 }
 function toMenu(){
   cleanupPeer();
-  role=null; mode='menu'; goneShown=false;
+  closeChat();
+  role=null; mode='menu'; goneShown=false; peerName='FRIEND'; peerChar='cube';
+  setCharacter(friend,'cube');
   peerState.code=null;
   clearOrbs();
   friend.mesh.visible=false;
@@ -663,6 +837,7 @@ function tryPickup(){
         send({ t:'claim', id });
       } else {
         hostTakeOrb(id,false); sPickup();
+        if(role==='bot' && Math.random()<0.3) setTimeout(()=>botSay(BOT_LINES_PRAISE[Math.floor(Math.random()*BOT_LINES_PRAISE.length)]), 600);
       }
       break;
     }
@@ -673,6 +848,7 @@ function botPickupCheck(){
     if(Math.hypot(m.position.x-friend.pos.x, m.position.z-friend.pos.z) < ORB_R+PLAYER_R){
       removeOrbMesh(id);
       friendScore++; syncScoreLabels();
+      if(Math.random()<0.55) setTimeout(()=>botSay(BOT_LINES_PICK[Math.floor(Math.random()*BOT_LINES_PICK.length)]), 500);
       const p=randomOrbPos(); const nid=++orbSeq; spawnOrbMesh(nid,p.x,p.z);
       break;
     }
@@ -684,6 +860,19 @@ function onNetData(raw){
   const d = raw;
   if(!d || !d.t) return;
   switch(d.t){
+    case 'hello':
+      peerName = (typeof d.name==='string' && d.name.trim()) ? d.name.trim().slice(0,14) : 'FRIEND';
+      peerChar = d.char || 'cube';
+      setCharacter(friend, peerChar);
+      if(mode==='playing' || mode==='countdown'){
+        $('friendName').textContent = (role==='bot' ? 'BOT 🤖' : peerName.toUpperCase());
+      }
+      addChat('sys', '👋 ' + peerName + ' match mein aa gaya!');
+      if(role==='host' && mode==='menu') startMatch(true);
+      break;
+    case 'chat':
+      addChat('friend', (typeof d.name==='string' && d.name.trim()) ? d.name.trim().slice(0,14) : peerName, String(d.text||'').slice(0,300));
+      break;
     case 'pos':
       friend.pos.set(d.x,0,d.z); friend.target.set(d.x,0,d.z);
       friend.angle = d.a||friend.angle;
@@ -715,7 +904,11 @@ function onNetData(raw){
         $('resultOverlay').classList.add('hidden');
         $('hud').classList.remove('hidden');
         $('netStatus').classList.remove('hidden');
-        $('youName').textContent='YOU'; $('friendName').textContent='HOST';
+        $('youName').textContent=PROFILE.name.toUpperCase().slice(0,12); $('friendName').textContent=peerName.toUpperCase().slice(0,12);
+        $('chatMsgs').innerHTML='';
+        addChat('sys', '🏁 Match started — all the best, ' + PROFILE.name + '!');
+        chatOpen = innerWidth >= 720;
+        updateChatUI();
         mode='countdown';
         runCountdown(d.at);
       }
@@ -731,6 +924,95 @@ function onNetData(raw){
       break;
   }
 }
+
+/* ---------------- live chat ---------------- */
+let chatOpen = false, unread = 0, botChatTimer = 14;
+const BOT_LINES_IDLE = ['Ye match to mera hai 😎','Orb kahan gaya? 👀','Thoda slow khelo bhai 😅','Meri speed dekhi? 🚀','Ek aur round pakka! 🔥','Bas 10 orb aur… 😜','Tension mat lo, bot hoon main 🤖'];
+const BOT_LINES_PICK = ['Got one! 🔥','Ye wala mera tha 😎','Nice try! 😜','Score badh raha hai 📈'];
+const BOT_LINES_PRAISE = ['Wah! Kya pickup tha 👏','Arre ye to mera tha! 😮','Too fast bhai 🔥','Haha nice 😂'];
+function addChat(cls, who, text){
+  const box = $('chatMsgs');
+  const div = document.createElement('div');
+  div.className = 'cmsg ' + cls;
+  if(cls==='sys'){ div.textContent = text; }
+  else{
+    const w = document.createElement('span'); w.className='who'; w.textContent = who + ': ';
+    div.appendChild(w); div.appendChild(document.createTextNode(text));
+  }
+  box.appendChild(div);
+  while(box.children.length>60) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+  if(!chatOpen && (cls==='friend' || cls==='bot')){
+    unread++;
+    const b = $('chatBadge'); b.textContent = unread; b.classList.remove('hidden');
+  }
+}
+function updateChatUI(){
+  const inMatch = (mode==='playing' || mode==='countdown' || mode==='ended');
+  $('chatPanel').classList.toggle('hidden', !chatOpen);
+  $('chatToggle').classList.toggle('hidden', chatOpen || !inMatch);
+}
+function openChat(focusIt=false){
+  chatOpen = true; unread = 0; $('chatBadge').classList.add('hidden');
+  updateChatUI();
+  if(focusIt){ try{ $('chatInput').focus(); }catch(e){} }
+}
+function closeChat(){
+  chatOpen = false;
+  if(document.activeElement===$('chatInput')) $('chatInput').blur();
+  updateChatUI();
+}
+function botSay(text){
+  if(role!=='bot') return;
+  addChat('bot', 'BOT 🤖', text);
+}
+function sendChat(raw){
+  const inp = $('chatInput');
+  const text = (raw!==undefined ? raw : inp.value).trim();
+  if(!text) return;
+  if(raw===undefined) inp.value='';
+  addChat('me', PROFILE.name, text);
+  send({ t:'chat', name:PROFILE.name, text });
+  if(role==='bot'){
+    const lower = text.toLowerCase();
+    let reply;
+    if(/hi|hello|hey|namaste/.test(lower)) reply = 'Hello ' + PROFILE.name + '! 👋 Match shuru karein?';
+    else if(lower.includes('?')) reply = 'Hmm… ye sawal mushkil hai 🤔 bot-mode mein practice karo, dost ke saath asli maza ayega!';
+    else if(/😂|😄|😆|🤣/.test(text)) reply = '😂😂 sahi hai bhai!';
+    else if(/🔥|wow|great|mast|nice/.test(lower)) reply = '🔥 Mast khel rahe ho!';
+    else reply = BOT_LINES_IDLE[Math.floor(Math.random()*BOT_LINES_IDLE.length)];
+    setTimeout(()=>botSay(reply), 700+Math.random()*900);
+  }
+}
+$('chatSend').addEventListener('click', ()=>{ sendChat(); $('chatInput').focus(); });
+$('chatClose').addEventListener('click', closeChat);
+$('chatToggle').addEventListener('click', ()=>openChat(false));
+document.querySelectorAll('.qBtn').forEach(b=>b.addEventListener('click', ()=>sendChat(b.dataset.e)));
+
+/* ---------------- profile UI (name + character picker in menu) ---------------- */
+function renderCharGrid(){
+  const grid = $('charGrid');
+  grid.innerHTML = '';
+  CHARS.forEach(c=>{
+    const b = document.createElement('button');
+    b.type='button'; b.className = 'charBtn' + (PROFILE.char===c.id ? ' sel' : '');
+    b.innerHTML = `<span class="em">${c.emoji}</span>${c.label}`;
+    b.addEventListener('click', ()=>{
+      PROFILE.char = c.id; saveProfile();
+      setCharacter(me, c.id);
+      renderCharGrid();
+      beep(700,.1,'sine',.12);
+    });
+    grid.appendChild(b);
+  });
+}
+$('pName').value = PROFILE.name==='Player' ? '' : PROFILE.name;
+$('pName').addEventListener('input', e=>{
+  const v = e.target.value.trim().slice(0,14);
+  PROFILE.name = v || 'Player';
+  saveProfile();
+});
+renderCharGrid();
 
 /* ---------------- buttons ---------------- */
 $('createBtn').addEventListener('click', ()=>{ beep(520,.08); createRoom(); });
@@ -826,6 +1108,8 @@ function animate(){
     if(role==='bot'){
       botUpdate(dt);
       botPickupCheck();
+      botChatTimer -= dt;
+      if(botChatTimer<=0){ botChatTimer = 16 + Math.random()*12; botSay(BOT_LINES_IDLE[Math.floor(Math.random()*BOT_LINES_IDLE.length)]); }
     } else {
       // remote player: smooth towards authoritative position from owner
       const k = 1 - Math.exp(-14*dt);
